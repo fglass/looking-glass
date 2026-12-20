@@ -17,6 +17,10 @@ import { SnapCaption } from "../utils";
 import {
   Gesture,
   GestureDetector,
+  useCompetingGestures,
+  useExclusiveGestures,
+  useLongPressGesture,
+  useTapGesture,
 } from "react-native-gesture-handler";
 import Animated, { useAnimatedStyle, useSharedValue } from "react-native-reanimated";
 
@@ -115,7 +119,7 @@ export const SnapPreview = ({
   };
 
   const send = async (hidden: boolean) => {
-    // Prevent a double tap from sending the same snap twice.
+    // Prevent overlapping sends of the same snap.
     if (sendingRef.current) {
       return;
     }
@@ -129,6 +133,23 @@ export const SnapPreview = ({
       setIsSending(false);
     }
   };
+
+  const longPressSend = useLongPressGesture({
+    runOnJS: true,
+    onActivate: () => send(true),
+  });
+  const doubleTapSend = useTapGesture({
+    numberOfTaps: 2,
+    maxDelay: 300,
+    runOnJS: true,
+    onActivate: () => send(true),
+  });
+  const singleTapSend = useTapGesture({
+    runOnJS: true,
+    onActivate: () => send(false),
+  });
+  const tapSend = useExclusiveGestures(doubleTapSend, singleTapSend);
+  const sendGesture = useCompetingGestures(longPressSend, tapSend);
   
   const onSave = async () => {
     try {
@@ -210,13 +231,24 @@ export const SnapPreview = ({
         )}
         {!isSending && (
           <View style={styles.overlayBottomContainer}>
-            <TouchableOpacity
-              style={styles.button}
-              onPress={() => send(false)}
-              onLongPress={() => send(true)}
-            >
-              <MaterialIcons name="send" size={42} color="white" />
-            </TouchableOpacity>
+            <GestureDetector gesture={sendGesture}>
+              <View
+                style={styles.button}
+                accessible
+                accessibilityRole="button"
+                accessibilityLabel="Send snap"
+                accessibilityActions={[
+                  { name: "activate", label: "Send snap" },
+                  { name: "sendHidden", label: "Send hidden snap" },
+                ]}
+                onAccessibilityTap={() => send(false)}
+                onAccessibilityAction={({ nativeEvent }) =>
+                  send(nativeEvent.actionName === "sendHidden")
+                }
+              >
+                <MaterialIcons name="send" size={42} color="white" />
+              </View>
+            </GestureDetector>
           </View>
         )}
         <View style={styles.overlayBottomLeftContainer}>

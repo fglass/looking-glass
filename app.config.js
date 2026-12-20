@@ -51,6 +51,8 @@ export default {
       },
     ],
     "expo-font",
+    "expo-image",
+    "expo-status-bar",
     ["expo-notifications", { enableBackgroundRemoteNotifications: true }],
   ],
   extra: { eas: { projectId: process.env.EAS_PROJECT_ID } },
